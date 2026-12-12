@@ -1,16 +1,55 @@
-# React + Vite
+# HomeStock Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Overview
 
-Currently, two official plugins are available:
+HomeStock is a responsive React frontend for household stock management. The application currently includes inventory browsing and management, household member management, role controls, profile settings, confirmation dialogs, toast notifications, and household activity history.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+This repository currently contains only the frontend. Backend integration is pending, so authentication, stock, members, roles, and history are not connected to a server or MongoDB.
 
-## React Compiler
+## Technologies
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19
+- React DOM 19
+- React Router DOM 7
+- Vite 8
+- JavaScript and JSX
+- CSS
+- Oxlint
+- Browser `localStorage` for the current frontend-only profile data
 
-## Expanding the Oxlint configuration
+## Prerequisites
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- Node.js
+- npm
+
+## Installation
+
+From the frontend directory:
+
+```powershell
+npm install
+```
+
+## Development
+
+Start the Vite development server:
+
+```powershell
+npm run dev
+```
+
+## Production Build
+
+Create a production build:
+
+```powershell
+npm run build
+```
+
+## Lint
+
+Run the configured frontend linter:
+
+```powershell
+npm run lint
+```
