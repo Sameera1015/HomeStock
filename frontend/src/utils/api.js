@@ -1,3 +1,4 @@
+
 const API_BASE_URL = 'https://homestock-backend-kw5f.onrender.com/api'
 export const AUTH_TOKEN_KEY = 'homestock:auth-token'
 
@@ -31,11 +32,13 @@ export async function apiRequest(path, options = {}) {
   }
 
   const authToken = token || getAuthToken()
+
   if (authToken) {
     headers.Authorization = `Bearer ${authToken}`
   }
 
   let response
+
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
@@ -84,6 +87,13 @@ export function loginApi(email, password) {
 
 export function getProfileApi() {
   return apiRequest('/auth/profile')
+}
+
+export function changePasswordApi(currentPassword, newPassword) {
+  return apiRequest('/auth/change-password', {
+    method: 'PUT',
+    body: { currentPassword, newPassword },
+  })
 }
 
 export function createHouseholdApi() {
