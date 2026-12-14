@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearAuthToken } from './api.js'
 
 const CURRENT_USER_EMAIL_KEY = 'homestock:current-user-email'
 const HOUSEHOLD_ADMIN_EMAIL_KEY = 'homestock:household-admin-email'
@@ -90,5 +91,6 @@ export function useCurrentUserProfile() {
 
 export function clearCurrentUserProfile() {
   localStorage.removeItem(CURRENT_USER_EMAIL_KEY)
+  clearAuthToken()
   window.dispatchEvent(new Event(PROFILE_CHANGED_EVENT))
 }

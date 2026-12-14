@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { getRegisteredUserProfile, setCurrentUserEmail } from '../utils/userProfile.js'
+import { useToast } from '../context/ToastContext.js'
+import { clearAuthToken, loginApi, setAuthToken } from '../utils/api.js'
+import { registerUserProfile } from '../utils/userProfile.js'
 
 const emailPattern = /^\S+@\S+\.\S+$/
 
@@ -9,7 +11,9 @@ function Login() {
   const [errors, setErrors] = useState({})
   const [profileError, setProfileError] = useState('')
   const [storageError, setStorageError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const navigate = useNavigate()
+  const { showToast } = useToast()
 
   function validate(formValues) {
     const nextErrors = {}
@@ -40,24 +44,42 @@ function Login() {
     }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (isSubmitting) return
+
     const nextErrors = validate(values)
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length === 0) {
-      let registeredProfile
+    if (Object.keys(nextErrors).length > 0) return
+
+    setIsSubmitting(true)
+    setProfileError('')
+    setStorageError('')
+
+    try {
+      const response = await loginApi(values.email.trim(), values.password)
+      if (!response?.token || !response?.user) {
+        throw new Error('The server returned an invalid login response.')
+      }
+
       try {
-        setCurrentUserEmail(values.email)
-        registeredProfile = getRegisteredUserProfile(values.email)
+        setAuthToken(response.token)
+        registerUserProfile(response.user.name, response.user.email)
       } catch {
+        clearAuthToken()
         setStorageError('Could not save your profile in this browser. Check storage settings and try again.')
+        showToast('Could not save your profile in this browser.', 'error')
         return
       }
-      if (!registeredProfile) {
-        setProfileError('No registered profile was found for this email. Please register first.')
-        return
-      }
+
+      showToast('Logged in successfully.', 'success')
       navigate('/dashboard', { replace: true })
+    } catch (error) {
+      const message = error?.message || 'Login failed.'
+      setProfileError(message)
+      showToast(message, 'error')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -112,7 +134,13 @@ function Login() {
               />
               {errors.password && <p className="field-error" id="login-password-error">{errors.password}</p>}
             </div>
-            <button className="button button-primary auth-submit" type="submit">Sign in</button>
+            <button
+              className="button button-primary auth-submit"
+              type="submit"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Signing in...' : 'Sign in'}
+            </button>
             {profileError && <p className="field-error" role="alert">{profileError}</p>}
             {storageError && <p className="field-error" role="alert">{storageError}</p>}
           </form>

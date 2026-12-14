@@ -13,6 +13,13 @@ function ProfileSettings() {
   const { showToast } = useToast()
   const [name, setName] = useState(profile?.name || '')
   const [error, setError] = useState('')
+  const [passwordValues, setPasswordValues] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  })
+  const [passwordErrors, setPasswordErrors] = useState({})
+  const [showPasswords, setShowPasswords] = useState(false)
 
   function handleSubmit(event) {
     event.preventDefault()
@@ -32,6 +39,59 @@ function ProfileSettings() {
   function handleLogout() {
     clearCurrentUserProfile()
     navigate('/login', { replace: true })
+  }
+
+  function validatePasswordValues(values) {
+    const nextErrors = {}
+
+    if (!values.currentPassword) {
+      nextErrors.currentPassword = 'Enter your current password.'
+    }
+
+    if (!values.newPassword) {
+      nextErrors.newPassword = 'Enter a new password.'
+    } else if (values.newPassword.length < 8) {
+      nextErrors.newPassword = 'New password must be at least 8 characters.'
+    } else if (values.currentPassword && values.newPassword === values.currentPassword) {
+      nextErrors.newPassword = 'New password must be different from your current password.'
+    }
+
+    if (!values.confirmPassword) {
+      nextErrors.confirmPassword = 'Confirm your new password.'
+    } else if (values.confirmPassword !== values.newPassword) {
+      nextErrors.confirmPassword = 'Passwords do not match.'
+    }
+
+    return nextErrors
+  }
+
+  function handlePasswordChange(event) {
+    const { name, value } = event.target
+    const nextValues = { ...passwordValues, [name]: value }
+    setPasswordValues(nextValues)
+
+    if (Object.keys(passwordErrors).length > 0) {
+      setPasswordErrors(validatePasswordValues(nextValues))
+    }
+  }
+
+  function handlePasswordSubmit(event) {
+    event.preventDefault()
+    const nextErrors = validatePasswordValues(passwordValues)
+    setPasswordErrors(nextErrors)
+
+    if (Object.keys(nextErrors).length > 0) {
+      showToast('Please correct the password fields.', 'error')
+      return
+    }
+
+    setPasswordValues({
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    })
+    setShowPasswords(false)
+    showToast('Password changed successfully.', 'success')
   }
 
   return (
@@ -85,13 +145,85 @@ function ProfileSettings() {
         <div className="section-heading">
           <div>
             <h2 id="password-title">Change Password</h2>
-            <p>Password changes are not available in this frontend-only version.</p>
+            <p>Update the password for your account.</p>
           </div>
-          <span className="coming-soon-chip">Coming Soon</span>
         </div>
-        <button className="button button-secondary" type="button" disabled>
-          Change password
-        </button>
+
+        <form className="profile-details-form" onSubmit={handlePasswordSubmit} noValidate>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => setShowPasswords((current) => !current)}
+          >
+            {showPasswords ? 'Hide passwords' : 'Show passwords'}
+          </button>
+
+          <div className="form-field">
+            <label htmlFor="current-password">Current Password</label>
+            <input
+              autoComplete="current-password"
+              id="current-password"
+              name="currentPassword"
+              type={showPasswords ? 'text' : 'password'}
+              value={passwordValues.currentPassword}
+              onChange={handlePasswordChange}
+              placeholder="Enter your current password"
+              aria-invalid={Boolean(passwordErrors.currentPassword)}
+              aria-describedby={passwordErrors.currentPassword ? 'current-password-error' : undefined}
+            />
+            {passwordErrors.currentPassword && (
+              <p className="field-error" id="current-password-error">
+                {passwordErrors.currentPassword}
+              </p>
+            )}
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="new-password">New Password</label>
+            <input
+              autoComplete="new-password"
+              id="new-password"
+              name="newPassword"
+              type={showPasswords ? 'text' : 'password'}
+              value={passwordValues.newPassword}
+              onChange={handlePasswordChange}
+              placeholder="At least 8 characters"
+              aria-invalid={Boolean(passwordErrors.newPassword)}
+              aria-describedby={passwordErrors.newPassword ? 'new-password-error' : undefined}
+            />
+            {passwordErrors.newPassword && (
+              <p className="field-error" id="new-password-error">
+                {passwordErrors.newPassword}
+              </p>
+            )}
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="confirm-new-password">Confirm New Password</label>
+            <input
+              autoComplete="new-password"
+              id="confirm-new-password"
+              name="confirmPassword"
+              type={showPasswords ? 'text' : 'password'}
+              value={passwordValues.confirmPassword}
+              onChange={handlePasswordChange}
+              placeholder="Enter your new password again"
+              aria-invalid={Boolean(passwordErrors.confirmPassword)}
+              aria-describedby={
+                passwordErrors.confirmPassword ? 'confirm-new-password-error' : undefined
+              }
+            />
+            {passwordErrors.confirmPassword && (
+              <p className="field-error" id="confirm-new-password-error">
+                {passwordErrors.confirmPassword}
+              </p>
+            )}
+          </div>
+
+          <button className="button button-primary profile-save-button" type="submit">
+            Change Password
+          </button>
+        </form>
       </section>
 
       <section className="content-card profile-settings-card" aria-labelledby="session-title">

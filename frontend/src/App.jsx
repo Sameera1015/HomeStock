@@ -11,14 +11,15 @@ import Stock from './pages/Stock.jsx'
 import ProfileSettings from './pages/ProfileSettings.jsx'
 import { ToastProvider } from './components/ToastProvider.jsx'
 import { getCurrentUserProfile } from './utils/userProfile.js'
+import { getAuthToken } from './utils/api.js'
 import './App.css'
 
 function ProtectedWorkspace() {
-  return getCurrentUserProfile() ? <Outlet /> : <Navigate to="/login" replace />
+  return getCurrentUserProfile() && getAuthToken() ? <Outlet /> : <Navigate to="/login" replace />
 }
 
 function RootRedirect() {
-  return getCurrentUserProfile()
+  return getCurrentUserProfile() && getAuthToken()
     ? <Navigate to="/dashboard" replace />
     : <Navigate to="/login" replace />
 }
@@ -43,7 +44,7 @@ function App() {
             <Route path="/profile" element={<ProfileSettings />} />
             </Route>
           </Route>
-          <Route path="*" element={<Navigate to={getCurrentUserProfile() ? '/dashboard' : '/login'} replace />} />
+          <Route path="*" element={<Navigate to={getCurrentUserProfile() && getAuthToken() ? '/dashboard' : '/login'} replace />} />
           </Routes>
         </StockProvider>
       </ToastProvider>

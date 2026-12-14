@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useToast } from '../context/ToastContext.js'
+import { clearAuthToken, loginApi, registerApi, setAuthToken } from '../utils/api.js'
 import { registerUserProfile } from '../utils/userProfile.js'
 
 const emailPattern = /^\S+@\S+\.\S+$/
@@ -13,7 +15,9 @@ function Register() {
   })
   const [errors, setErrors] = useState({})
   const [storageError, setStorageError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const navigate = useNavigate()
+  const { showToast } = useToast()
 
   function validate(formValues) {
     const nextErrors = {}
@@ -53,18 +57,52 @@ function Register() {
     }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (isSubmitting) return
+
     const nextErrors = validate(values)
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length === 0) {
+    if (Object.keys(nextErrors).length > 0) return
+
+    setIsSubmitting(true)
+    setStorageError('')
+
+    try {
+      const registrationResponse = await registerApi(
+        values.name.trim(),
+        values.email.trim(),
+        values.password,
+      )
+
+      const loginResponse = await loginApi(values.email.trim(), values.password)
+      if (!loginResponse?.token) {
+        throw new Error('The server returned an invalid login response.')
+      }
+
+      const user = loginResponse.user || registrationResponse?.user
+      if (!user?.name || !user?.email) {
+        throw new Error('The server returned an invalid user profile.')
+      }
+
       try {
-        registerUserProfile(values.name, values.email)
+        setAuthToken(loginResponse.token)
+        registerUserProfile(user.name, user.email)
       } catch {
+        clearAuthToken()
         setStorageError('Could not save your profile in this browser. Check storage settings and try again.')
+        showToast('Could not save your profile in this browser.', 'error')
         return
       }
+
+      showToast('Account created successfully.', 'success')
       navigate('/dashboard', { replace: true })
+    } catch (error) {
+      const message = error?.message || 'Registration failed.'
+      setStorageError(message)
+      showToast(message, 'error')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -155,7 +193,13 @@ function Register() {
                 </p>
               )}
             </div>
-            <button className="button button-primary auth-submit" type="submit">Create account</button>
+            <button
+              className="button button-primary auth-submit"
+              type="submit"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Creating account...' : 'Create account'}
+            </button>
             {storageError && <p className="field-error" role="alert">{storageError}</p>}
           </form>
 

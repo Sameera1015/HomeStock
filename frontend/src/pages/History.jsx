@@ -1,10 +1,60 @@
-import { useState } from 'react'
-import { useStock } from '../context/StockStoreContext.js'
+import { useEffect, useRef, useState } from 'react'
 import { formatActivityMessage, formatActivityTime } from '../utils/activity.js'
+import { ApiError, getHistoryApi } from '../utils/api.js'
+import { useToast } from '../context/ToastContext.js'
+
+function normalizeHistoryEntry(entry) {
+  const types = {
+    Added: 'item-added',
+    Updated: 'item-updated',
+    Deleted: 'item-deleted',
+  }
+
+  return {
+    id: entry._id || entry.id,
+    type: types[entry.action] || '',
+    itemName: entry.itemName,
+    actorName: entry.user?.name || '',
+    createdAt: new Date(entry.createdAt).getTime(),
+  }
+}
 
 function History() {
-  const { activity } = useStock()
+  const { showToast } = useToast()
+  const showToastRef = useRef(showToast)
+  const [activity, setActivity] = useState([])
   const [visibleCount, setVisibleCount] = useState(10)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let ignore = false
+
+    async function loadHistory() {
+      try {
+        const response = await getHistoryApi()
+        if (ignore) return
+        setActivity((response?.history || []).map(normalizeHistoryEntry))
+      } catch (requestError) {
+        if (ignore) return
+        if (requestError instanceof ApiError && requestError.status === 404) {
+          setActivity([])
+        } else {
+          const message = requestError?.message || 'Could not load household history.'
+          setError(message)
+          showToastRef.current(message, 'error')
+        }
+      } finally {
+        if (!ignore) setLoading(false)
+      }
+    }
+
+    loadHistory()
+    return () => {
+      ignore = true
+    }
+  }, [])
+
   const recentActivity = activity
     .filter((entry) => formatActivityMessage(entry))
     .sort((first, second) => second.createdAt - first.createdAt)
@@ -28,6 +78,8 @@ function History() {
           </div>
         </div>
         <div className="history-list">
+          {loading && <p className="empty-state">Loading household history...</p>}
+          {error && <p className="field-error" role="alert">{error}</p>}
           {visibleActivity.map((entry) => (
             <article className="history-entry" key={entry.id}>
               <span className="history-entry-mark" aria-hidden="true">
@@ -43,7 +95,7 @@ function History() {
               </time>
             </article>
           ))}
-          {recentActivity.length === 0 && (
+          {!loading && !error && recentActivity.length === 0 && (
             <p className="empty-state">No household changes have been recorded yet.</p>
           )}
           {visibleCount < recentActivity.length && (
