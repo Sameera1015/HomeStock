@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:5000/api'
+const API_BASE_URL = 'https://homestock-backend-kw5f.onrender.com/api'
 export const AUTH_TOKEN_KEY = 'homestock:auth-token'
 
 export class ApiError extends Error {
